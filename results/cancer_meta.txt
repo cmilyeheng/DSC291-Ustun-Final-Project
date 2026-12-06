@@ -1,0 +1,4 @@
+test_acc=0.9441
+n_features=30
+model=RandomForest(300)
+runtime_sec=795

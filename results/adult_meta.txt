@@ -1,0 +1,4 @@
+test_acc=0.8724
+n_features=12
+model=HistGradientBoosting
+runtime_sec=297

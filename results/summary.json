@@ -1,0 +1,44 @@
+{
+ "adult_crosswidth": {
+  "0.25": 0.817,
+  "0.5": 0.922,
+  "1.0": 0.989,
+  "2.0": 0.989,
+  "4.0": 0.989
+ },
+ "cancer_crosswidth": {
+  "0.25": 0.851,
+  "0.5": 0.978,
+  "1.0": 0.967,
+  "2.0": 0.967,
+  "4.0": 0.967
+ },
+ "imdb_crosswidth": {
+  "0.25": 0.856,
+  "0.5": 0.933,
+  "1.0": 0.911,
+  "2.0": 0.856,
+  "4.0": 0.856
+ },
+ "adult_spearman_score_vs_jacc": 0.511,
+ "adult_spearman_j01_vs_jacc": 0.609,
+ "cancer_spearman_score_vs_jacc": 0.558,
+ "cancer_spearman_j01_vs_jacc": 0.741,
+ "imdb_spearman_score_vs_jacc": 0.046,
+ "imdb_spearman_j01_vs_jacc": 0.696,
+ "example": {
+  "dataset": "cancer",
+  "instance": 14,
+  "freq": {
+   "worst perimeter": 1.0,
+   "worst radius": 1.0,
+   "worst area": 1.0,
+   "mean perimeter": 0.7,
+   "worst texture": 0.6,
+   "mean area": 0.3,
+   "mean radius": 0.2,
+   "mean texture": 0.1,
+   "mean concave points": 0.1
+  }
+ }
+}

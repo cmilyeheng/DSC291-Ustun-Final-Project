@@ -1,0 +1,4 @@
+test_acc=0.8886
+n_features=20000
+model=TF-IDF + LogisticRegression
+runtime_sec=2766
