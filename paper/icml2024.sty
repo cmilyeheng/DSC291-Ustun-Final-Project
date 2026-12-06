@@ -1,0 +1,39 @@
+% PREVIEW-ONLY STAND-IN for the official ICML 2024 style file.
+% It approximates ICML's layout (two columns, 10pt Times, 6.75in text width)
+% so the paper can be compiled offline. Before submitting, REPLACE this file
+% (and icml2024.bst) with the official files from
+% https://icml.cc/Conferences/2024/AuthorInstructions
+% or simply upload main.tex, references.bib and figures/ to the
+% "ICML 2024" template on Overleaf.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{icml2024}[2024/01/01 preview stand-in]
+\newif\ificmlaccepted \icmlacceptedfalse
+\DeclareOption{accepted}{\icmlacceptedtrue}
+\DeclareOption{nohyperref}{}
+\ProcessOptions\relax
+\RequirePackage{times}
+\RequirePackage[letterpaper,textwidth=6.75in,textheight=9.0in,top=1in,columnsep=0.25in]{geometry}
+\RequirePackage{fancyhdr}
+\RequirePackage[round]{natbib}
+\RequirePackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\RequirePackage{titlesec}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.2ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1ex}{0.6ex}
+\def\@icmltitlerunning{}
+\newcommand{\icmltitlerunning}[1]{\gdef\@icmltitlerunning{#1}}
+\newcommand{\icmltitle}[1]{\centering\rule{\textwidth}{1pt}\par\vspace{0.08in}
+  {\Large\bfseries #1\par}\vspace{0.08in}\rule{\textwidth}{1pt}\par\vspace{0.15in}}
+\def\@icmlauthors{}
+\newcommand{\icmlauthor}[2]{\ificmlaccepted\mbox{\bfseries #1}\quad\fi}
+\newenvironment{icmlauthorlist}{\centering\ificmlaccepted\else{\bfseries Anonymous Authors}\fi}{\par}
+\newcommand{\icmlaffiliation}[2]{}
+\newcommand{\icmlcorrespondingauthor}[2]{}
+\newcommand{\icmlkeywords}[1]{}
+\newcommand{\icmlEqualContribution}{}
+\newcommand{\printAffiliationsAndNotice}[1]{}
+\AtBeginDocument{\pagestyle{fancy}\fancyhf{}\fancyhead[C]{\small\@icmltitlerunning}
+  \fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{1pt}}
+\renewenvironment{abstract}{\begin{center}{\large\bfseries Abstract}\end{center}\vspace{-1ex}\begin{quote}\small}{\end{quote}}

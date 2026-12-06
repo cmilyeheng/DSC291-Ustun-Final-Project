@@ -1,0 +1,20 @@
+\begin{tabular}{llrrrrl}
+\toprule
+Dataset & $N$ & Jacc. & Top-1 & Unst. & $R^2$ & Grade \\
+\midrule
+Adult & 500 & 0.72 & 100\% & 0\% & 0.61 & \textsc{caution} \\
+ & 1,000 & 0.78 & 100\% & 0\% & 0.61 & \textsc{caution} \\
+ & 2,000 & 0.86 & 100\% & 0\% & 0.63 & \textsc{ok} \\
+ & 5,000 & 0.90 & 100\% & 0\% & 0.61 & \textsc{ok} \\
+\midrule
+Cancer & 500 & 0.64 & 27\% & 100\% & 0.26 & \textbf{\textsc{unreliable}} \\
+ & 1,000 & 0.73 & 42\% & 97\% & 0.23 & \textbf{\textsc{unreliable}} \\
+ & 2,000 & 0.80 & 50\% & 93\% & 0.23 & \textbf{\textsc{unreliable}} \\
+ & 5,000 & 0.89 & 66\% & 73\% & 0.23 & \textbf{\textsc{unreliable}} \\
+\midrule
+IMDB & 500 & 0.59 & 77\% & 40\% & 0.51 & \textbf{\textsc{unreliable}} \\
+ & 1,000 & 0.68 & 84\% & 33\% & 0.50 & \textbf{\textsc{unreliable}} \\
+ & 2,000 & 0.77 & 87\% & 33\% & 0.50 & \textsc{caution} \\
+ & 5,000 & 0.84 & 92\% & 20\% & 0.49 & \textsc{caution} \\
+\bottomrule
+\end{tabular}

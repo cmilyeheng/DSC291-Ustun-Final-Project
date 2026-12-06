@@ -1,0 +1,234 @@
+%%%%%%%% Final project: LIME stability report card %%%%%%%%
+% Built on the ICML 2024 example submission file. To submit, compile with the
+% OFFICIAL icml2024.sty / icml2024.bst (the copies in this folder are
+% preview stand-ins), e.g. by uploading this folder to Overleaf's ICML 2024 template.
+
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subfigure}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+% Use [accepted] so author names appear (class project, not blind review).
+\usepackage[accepted]{icml2024}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage{xcolor}
+
+\input{generated/numbers.tex}
+\emergencystretch=1.5em
+
+\icmltitlerunning{How Much Should You Trust a LIME Explanation?}
+
+\begin{document}
+
+\twocolumn[
+\icmltitle{How Much Should You Trust a LIME Explanation?\\A Stability Report Card for Seeds, Samples, and Kernel Width}
+
+\begin{icmlauthorlist}
+\icmlauthor{Emily Cheng}{ucsd}
+\icmlauthor{Seongho Kim}{ucsd}
+\end{icmlauthorlist}
+
+\icmlaffiliation{ucsd}{Department, University}
+\icmlcorrespondingauthor{Emily Cheng}{email@university.edu}
+\icmlcorrespondingauthor{Seongho Kim}{email@university.edu}
+\icmlkeywords{Interpretability, LIME, explanation stability}
+
+\vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+LIME explains a black-box prediction by fitting a weighted linear surrogate to random perturbations of the input. Because the perturbations are random and the locality kernel has a free width, two runs of LIME on the same prediction can disagree. We measure how much, and which settings matter. Across two tabular datasets and one text dataset we explain 30 test points per dataset under 5 kernel widths, 4 sample sizes, and 10 random seeds (18{,}000 explanations in total). Three findings stand out. (i) On the breast-cancer data, the \emph{top-ranked} feature changes with the random seed for \unstableCancerHi{} of patients even at 5{,}000 samples; the swapped features are near-duplicates (median $|\rho| = \corrSwapped$), so the instability is driven by correlated features rather than sampling noise alone. (ii) For discretized tabular data, LIME's default kernel is almost flat (effective sample size $\approx$ \essCancerDefault{} of $N$), so the explanation is barely local; narrowing the kernel restores locality but lowers stability, and on breast cancer it \emph{raises} the reported fidelity $R^2$. On text, by contrast, the default kernel is local and the width changes the answer in both directions. (iii) LIME's own fidelity score is a poor warning sign of instability (Spearman $\rho$ = \rhoScoreImdb{} on IMDB); simply rerunning LIME with a second seed works much better ($\rho$ = \rhoTwoSeedImdb{}). We summarize the results as a report card that tells practitioners which settings to worry about.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+LIME \citep{ribeiro2016lime} is one of the most widely used post-hoc explanation methods. To explain a prediction $f(x)$ it (1) draws $N$ random perturbations $z_1,\dots,z_N$ around $x$, (2) weights each by a kernel $\pi_x(z) = \exp(-D(x,z)^2/\sigma^2)$, and (3) fits a sparse weighted linear model $g$ whose coefficients are reported as feature importances. A user typically sees only the top-$K$ features of one run.
+
+Each step introduces a choice the user rarely inspects: the random seed behind the perturbations, the number of samples $N$, and the kernel width $\sigma$. If two runs with different seeds name different ``most important'' features, a user who saw only one of them has been told something the method does not actually support. Prior work has shown that LIME can be unstable \citep{alvarezmelis2018robustness, zhang2019trust, visani2022stability} and even manipulated \citep{slack2020fooling}, but practitioners still lack simple guidance on \emph{which} settings cause trouble and \emph{how} to notice it cheaply.
+
+This project is an empirical failure-mode study. Our contributions are:
+\begin{itemize}
+\setlength\itemsep{0pt}
+\item A controlled grid over seed, $N$, and $\sigma$ on three datasets and model families, with stability measured by top-5 Jaccard overlap, top-1 agreement, and sign flips (\S\ref{sec:setup}).
+\item Evidence that correlated features, not only Monte-Carlo noise, drive top-1 instability, and that more samples reduce it only slowly (\S\ref{sec:seeds}).
+\item A diagnosis of why the kernel width matters so little on tabular data: at LIME's default width the kernel is essentially flat (\S\ref{sec:width}).
+\item A comparison of cheap instability diagnostics and a practitioner-facing report card (\S\ref{sec:diag}, \S\ref{sec:card}).
+\end{itemize}
+
+\section{Background: Where LIME's Randomness Comes From}
+\label{sec:background}
+
+\textbf{Tabular LIME.} With LIME's default discretization (\texttt{discretize\_continuous}), each continuous feature is bucketed into training-set quartiles. Perturbations are sampled feature-by-feature from the training distribution; the surrogate is fit on a binary representation (``same bin as $x$ or not''), and the distance $D$ is the Euclidean distance between standardized binary vectors. The default width is $\sigma_0 = 0.75\sqrt{d}$ for $d$ features.
+
+\textbf{Text LIME.} Perturbations remove random subsets of the words in a document; $D$ is cosine distance (times 100) between the bag-of-words of $x$ and $z$, and the default width is $\sigma_0 = 25$.
+
+\textbf{Feature selection.} With $K \le 6$, LIME selects features by forward selection on the weighted surrogate, then reports the ridge coefficients. Small changes in the sample can change which feature enters first, especially when two features are nearly interchangeable.
+
+\textbf{Fidelity score.} LIME reports the weighted $R^2$ of the surrogate on its own perturbations, which users may read as a confidence signal. We test whether it actually tracks stability.
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+\begin{table}[t]
+\caption{Datasets and black-box models. Accuracy is on a held-out 20--25\% split.}
+\label{tab:data}
+\vskip 0.05in
+\begin{center}
+\begin{small}
+\begin{tabular}{llrr}
+\toprule
+Dataset & Model & $d$ & Acc. \\
+\midrule
+Adult income & Gradient boosting & \nfeatAdult & \accAdult \\
+Breast cancer & Random forest (300) & \nfeatCancer & \accCancer \\
+IMDB reviews & TF-IDF + logistic reg. & \nfeatImdb & \accImdb \\
+\bottomrule
+\end{tabular}
+\end{small}
+\end{center}
+\vskip -0.15in
+\end{table}
+
+\textbf{Data and models.} Table~\ref{tab:data} lists the tasks. \emph{Adult} \citep{kohavi1996adult} predicts income $>$\$50K from 12 mixed features (we drop \texttt{fnlwgt} and the redundant \texttt{education} string). \emph{Breast cancer} (WDBC; \citealp{street1993wdbc}) has 30 continuous features, many of which are geometric near-duplicates (e.g.\ radius, perimeter, and area). \emph{IMDB} \citep{maas2011imdb} is binary sentiment; we explain reviews of 80--200 words.
+
+\textbf{Grid.} For each dataset we fix 30 random test instances and run LIME (v0.2) for every combination of kernel width $\sigma \in \{\tfrac14, \tfrac12, 1, 2, 4\} \times \sigma_0$, sample size $N \in \{500, 1000,$ $2000, 5000\}$ (LIME's default is 5{,}000), and seed $s \in \{0,\dots,9\}$, always asking for the top $K=5$ features of the positive class. That is $30\times5\times4\times10 = 6{,}000$ explanations per dataset.
+
+\textbf{Metrics.} For each instance and setting we compare the 10 top-5 sets $T_1,\dots,T_{10}$:
+\begin{itemize}
+\setlength\itemsep{0pt}
+\item \emph{Jaccard stability}: mean over the 45 seed pairs of $|T_s\cap T_{s'}|/|T_s\cup T_{s'}|$ (1 = identical sets).
+\item \emph{Top-1 agreement}: fraction of seed pairs naming the same top feature. An instance is \emph{top-1 unstable} if any two seeds disagree.
+\item \emph{Sign flips}: fraction of features (seen in $\ge 2$ seeds) whose coefficient sign changes.
+\item \emph{Fidelity}: LIME's reported weighted $R^2$, averaged over seeds.
+\end{itemize}
+
+\section{Results}
+\label{sec:results}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/heatmap_jaccard.pdf}
+\vskip -0.1in
+\caption{Mean seed-to-seed Jaccard overlap of the top-5 features for every (kernel width, $N$) cell. Stability is driven mostly by $N$ (columns); width matters mainly when it is made much smaller than the default (bottom row).}
+\label{fig:heatmap}
+\vskip -0.1in
+\end{figure*}
+
+\subsection{Seeds and Sample Size}
+\label{sec:seeds}
+
+Figure~\ref{fig:heatmap} gives the overall picture and Figure~\ref{fig:vsn} isolates the default width. More samples always help, but slowly: going from $N=500$ to LIME's default $N=5{,}000$ raises the mean top-5 Jaccard from \jacAdultLo{} to \jacAdultHi{} on Adult, \jacCancerLo{} to \jacCancerHi{} on breast cancer, and \jacImdbLo{} to \jacImdbHi{} on IMDB. Put differently, at $N=500$ two seeds return a different top-5 set \pairdiffAdultLo{}, \pairdiffCancerLo{}, and \pairdiffImdbLo{} of the time, and even at $N=5{,}000$ they still differ \pairdiffAdultHi{}, \pairdiffCancerHi{}, and \pairdiffImdbHi{} of the time.
+
+The top-ranked feature tells a sharper story. On Adult, every seed picks the same top feature for every instance (top-1 agreement \toponeAdultHi{}), because a single feature, \texttt{capital-gain}, is the top feature for every one of the 30 instances. On breast cancer, top-1 agreement is only \toponeCancerLo{} at $N=500$ and \toponeCancerHi{} at $N=5{,}000$, and \unstableCancerHi{} of instances still have at least one pair of seeds that disagree on the most important feature. IMDB sits in between: top-1 agreement rises from \toponeImdbLo{} to \toponeImdbHi{}, but \unstableImdbHi{} of reviews remain top-1 unstable at $N=5{,}000$. Sign flips, by contrast, are rare everywhere (at most \flipCancerLo{} of features, on breast cancer at $N=500$, and none at $N=5{,}000$): LIME seldom reverses a feature's direction, but it often reorders and swaps features.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/stability_vs_n.pdf}
+\vskip -0.1in
+\caption{Stability vs.\ number of samples at the default kernel width (median over 30 instances; band = interquartile range).}
+\label{fig:vsn}
+\vskip -0.15in
+\end{figure}
+
+\textbf{Correlated features explain the top-1 swaps.} Figure~\ref{fig:example} shows a typical breast-cancer patient (test instance \exampleInstance): \emph{worst perimeter}, \emph{worst radius}, and \emph{worst area} always make the top 5, but the remaining slots and the order rotate between seeds. Across all \nMultiTopOne{} breast-cancer instances that are top-1 unstable at $N=5{,}000$, the competing top features have a median absolute Pearson correlation of \corrSwapped{} (\fracSwappedHighCorr{} of competing pairs exceed 0.7), compared with \corrAllPairs{} for a typical pair of features. When two features carry the same information, the forward-selection step can credit either one, and a fresh random sample decides. Increasing $N$ only slowly breaks this near-tie, so the instability is a property of the data, not just a too-small sample.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/example_instance.pdf}
+\vskip -0.1in
+\caption{How often each feature appears in the top-5 across 10 seeds, for one breast-cancer patient ($N=1{,}000$, default width). Near-duplicate size features compete for the same slots.}
+\label{fig:example}
+\vskip -0.15in
+\end{figure}
+
+\subsection{Kernel Width: The Default Kernel Is Nearly Flat}
+\label{sec:width}
+
+Surprisingly, widening the kernel beyond the default changes nothing on tabular data (Figure~\ref{fig:heatmap}, rows 1$\times$--4$\times$). To see why, we computed the kernel's effective sample size, $\mathrm{ESS} = (\sum_i w_i)^2 / (N\sum_i w_i^2)$, which is 1 when all perturbations are weighted equally. At the default width the ESS fraction is \essAdultDefault{} on Adult and \essCancerDefault{} on breast cancer: \textbf{the default kernel weights essentially every perturbation equally, so the ``local'' surrogate is fit to samples drawn from the whole training distribution.} Any width at or above the default is therefore the same explanation (Figure~\ref{fig:width}).
+
+Narrowing the kernel restores locality, but at a cost. At $\tfrac12\sigma_0$ the ESS fraction is still \essAdultHalf{}/\essCancerHalf{}; at $\tfrac14\sigma_0$ it collapses to \essAdultQuarter{} (Adult) and \essCancerQuarter{} (breast cancer); on breast cancer that is only a handful of effectively weighted points out of 5{,}000. With so few effective points, the top-5 set drifts away from the default answer (Jaccard to the default \cwQuarterAdult{} and \cwQuarterCancer{}, Figure~\ref{fig:width}) and seed stability drops (\jacQuarterCancer{} vs.\ \jacDefaultHiCancer{} on breast cancer). Meanwhile the reported fidelity \emph{rises} on breast cancer (\scoreDefaultCancer{} $\to$ \scoreQuarterCancer{}) and on IMDB (\scoreDefaultImdb{} $\to$ \scoreQuarterImdb{}), because a linear model can fit a few heavily weighted points well. On those two datasets, a user tuning $\sigma$ to maximize LIME's $R^2$ would pick the least stable width. (On Adult, $R^2$ instead falls at $\tfrac14\sigma_0$, to \scoreQuarterAdult{}.)
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/cross_width.pdf}
+\vskip -0.1in
+\caption{Agreement between the top-5 consensus at each width (seeds 0--4) and at the default width (seeds 5--9), $N=5{,}000$. The 1$\times$ point is the seed-noise floor; points below it reflect real changes caused by the width.}
+\label{fig:width}
+\vskip -0.15in
+\end{figure}
+
+\textbf{Text is different.} For IMDB, the kernel at the default width is genuinely local (ESS fraction \essImdbDefault{}), and width matters in \emph{both} directions. Widening to $4\sigma_0$ flattens the kernel (ESS \essImdbFour{}) and moves the top-5 consensus away from the default answer by as much as shrinking it does (Jaccard to default \cwFourImdb{} at $4\times$ and \cwQuarterImdb{} at $\tfrac14\times$, against a seed-noise floor of \cwDefaultImdb{}). So on text, $\sigma$ is a real modeling choice, not a no-op, and it changes the answer.
+
+\subsection{Cheap Diagnostics}
+\label{sec:diag}
+
+A practitioner cannot afford 10 seeds for every prediction. Can a single number warn that an explanation is unstable? Figure~\ref{fig:diag} compares two candidates across all 600 (instance, setting) cells per dataset. LIME's fidelity $R^2$ is only moderately rank-correlated with 10-seed stability on the tabular data (Spearman $\rho$ = \rhoScoreAdult{} on Adult, \rhoScoreCancer{} on breast cancer) and essentially uncorrelated on text ($\rho$ = \rhoScoreImdb{} on IMDB). Its direction can also mislead when $\sigma$ is tuned (\S\ref{sec:width}). Simply running LIME a \emph{second} time and comparing the two top-5 sets is a better predictor ($\rho$ = \rhoTwoSeedAdult{}, \rhoTwoSeedCancer{}, \rhoTwoSeedImdb{}), and it costs one extra run. If the two runs differ at all, the explanation should not be presented as a single ranked list.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/diagnostics.pdf}
+\vskip -0.1in
+\caption{Each dot is one (instance, $\sigma$, $N$) cell. Left: LIME's fidelity score vs.\ 10-seed Jaccard. Right: Jaccard from just two seeds vs.\ 10-seed Jaccard (jittered).}
+\label{fig:diag}
+\vskip -0.15in
+\end{figure}
+
+\section{A Stability Report Card}
+\label{sec:card}
+
+Table~\ref{tab:card} condenses the default-width results. We grade a setting \textsc{ok} if seeds agree on the top feature at least 95\% of the time and top-5 Jaccard is at least 0.85, \textsc{caution} at 80\% / 0.70, and \textsc{unreliable} otherwise. The thresholds are our own choice; the table's purpose is to make the trade-offs visible.
+
+\begin{table}[t]
+\caption{Report card at LIME's default kernel width. Jacc.\ = mean top-5 Jaccard across seeds; Top-1 = top-1 agreement across seed pairs; Unst.\ = share of instances with any top-1 disagreement; $R^2$ = LIME's mean fidelity score.}
+\label{tab:card}
+\vskip 0.05in
+\begin{center}
+\begin{small}
+\setlength{\tabcolsep}{4pt}
+\input{generated/report_card.tex}
+\end{small}
+\end{center}
+\vskip -0.15in
+\end{table}
+
+\textbf{What to worry about, in order:}
+\begin{enumerate}
+\setlength\itemsep{0pt}
+\item \textbf{Correlated features.} If the data has near-duplicate features, the top-ranked feature is likely an arbitrary pick among a group. Report the group, or remove redundant features before explaining.
+\item \textbf{Small $N$.} Below LIME's default of 5{,}000, stability falls on every dataset. Do not reduce $N$ to save time.
+\item \textbf{Changing $\sigma$.} On tabular data the default kernel is nearly flat, so widening it does nothing; shrinking it makes the explanation local but noisy. On text, both directions change the answer. Do not choose $\sigma$ by maximizing $R^2$, and report the width you used.
+\item \textbf{Single runs.} Always run at least two seeds; disagreement between them is a better warning than a low $R^2$.
+\end{enumerate}
+
+\section{Related Work}
+\label{sec:related}
+
+\citet{alvarezmelis2018robustness} showed that LIME and other explainers can change sharply under small input perturbations; we instead hold the input fixed and vary only LIME's own randomness and hyperparameters. \citet{zhang2019trust} identified sampling randomness and the kernel as sources of uncertainty in LIME, and \citet{visani2022stability} proposed stability indices based on repeated runs; our Jaccard and top-1 metrics are simple variants of these, and our contribution is the joint grid and the link between instability and feature correlation. \citet{garreau2020explaining} analyzed tabular LIME theoretically and noted the importance of the bandwidth; our ESS measurement shows concretely that the default bandwidth is effectively infinite on discretized data. Remedies include deterministic sampling \citep{zafar2021dlime} and Bayesian LIME with uncertainty estimates \citep{slack2021reliable}. \citet{slack2020fooling} show LIME can be deliberately fooled; our failures occur with no adversary. Finally, \citet{rudin2019stop} argues that high-stakes settings should use interpretable models instead of post-hoc explanations; the instability we measure is one concrete reason.
+
+\section{Limitations and Future Work}
+\label{sec:limits}
+
+We study one explainer (LIME), three datasets, and one model per dataset, with 30 instances each; larger models or other data types (images) may behave differently. We use LIME's default discretized tabular mode; continuous sampling changes the distance computation and deserves its own grid. Stability is not correctness: a perfectly stable explanation can still be wrong. A natural next step is to plant a known dependency in synthetic data with correlated features and test whether LIME, SHAP \citep{lundberg2017shap}, and rule-based explainers recover it, which would connect stability to faithfulness. Comparing against stabilized variants \citep{zafar2021dlime, slack2021reliable} on the same grid would show how much of the problem they fix.
+
+\section{Conclusion}
+
+A single LIME explanation is a random draw. On data with correlated features, that draw often changes the most important feature, and LIME's default kernel on tabular data is far less local than its name suggests. Running LIME twice, keeping $N$ at its default, and reporting groups of correlated features are cheap habits that would prevent most of the failures we observed.
+
+\section*{Code}
+All code, raw results, and figure scripts are included with this submission (\texttt{code/}). Each figure and every number in the text is regenerated from the raw results by \texttt{analyze.py} and \texttt{make\_numbers.py}.
+
+\bibliography{references}
+\bibliographystyle{icml2024}
+
+\end{document}
