@@ -46,7 +46,7 @@ for d in present:
     macros[f"rhoTwoSeed{n}"] = f2(summ[f"{d}_spearman_j01_vs_jacc"])
     # how often a 2-seed check (Jaccard<1) flags configs whose 10-seed top-1 is unstable
     md = m[m.dataset == d]
-    unstable = md.top1_agree < 1
+    unstable = md.top1_eval < 1  # top-1 disagreement among held-out seeds 2-9
     macros[f"twoSeedRecall{n}"] = pct(((md.j01 < 1) & unstable).sum() / max(unstable.sum(), 1))
     macros[f"distinct{n}Hi"] = f"{md[(md.sigma_mult == 1) & (md.n_samples == 5000)].n_distinct.mean():.1f}"
 for d in ["adult", "cancer"]:

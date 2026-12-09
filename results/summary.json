@@ -20,12 +20,12 @@
   "2.0": 0.856,
   "4.0": 0.856
  },
- "adult_spearman_score_vs_jacc": 0.511,
- "adult_spearman_j01_vs_jacc": 0.609,
- "cancer_spearman_score_vs_jacc": 0.558,
- "cancer_spearman_j01_vs_jacc": 0.741,
- "imdb_spearman_score_vs_jacc": 0.046,
- "imdb_spearman_j01_vs_jacc": 0.696,
+ "adult_spearman_score_vs_jacc": 0.514,
+ "adult_spearman_j01_vs_jacc": 0.474,
+ "cancer_spearman_score_vs_jacc": 0.487,
+ "cancer_spearman_j01_vs_jacc": 0.665,
+ "imdb_spearman_score_vs_jacc": 0.02,
+ "imdb_spearman_j01_vs_jacc": 0.612,
  "example": {
   "dataset": "cancer",
   "instance": 14,

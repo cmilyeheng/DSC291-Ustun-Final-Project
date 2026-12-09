@@ -50,9 +50,16 @@ def config_metrics(g):
     flip = np.mean([sg[f][1] for f in seen]) if seen else 0.0
     counts = g.feature.value_counts()
     consensus = set(counts.index[:K])
+    # held-out evaluation for the cheap diagnostics: seeds 0-1 form the diagnostic,
+    # seeds 2-9 (28 pairs) form the reference stability they try to predict
+    ev = [(a, b) for a, b in pairs if a >= 2 and b >= 2]
+    jac_eval = np.mean([jacc(sets[a], sets[b]) for a, b in ev])
+    top1_eval = np.mean([top1[a] == top1[b] for a, b in ev])
+    score_diag = g[g.seed <= 1].groupby("seed").score.first().mean()
     return pd.Series(dict(jaccard=j, top1_agree=t1, pair_diff=pdiff, sign_flip=flip, score=g.score.mean(),
                           n_distinct=g.feature.nunique(),
-                          j01=jacc(sets[0], sets[1]),
+                          j01=jacc(sets[0], sets[1]), score_diag=score_diag,
+                          jac_eval=jac_eval, top1_eval=top1_eval,
                           consensus=json.dumps(sorted(consensus))))
 
 
@@ -137,18 +144,18 @@ def main():
     fig.savefig(f"{FIG}/cross_width.pdf")
     plt.close(fig)
 
-    # ---- Fig 4: fidelity score is a poor stability diagnostic; 2-seed check is better ----
+    # ---- Fig 4: cheap diagnostics from seeds 0-1 vs. stability on held-out seeds 2-9 ----
     fig, axes = plt.subplots(1, 2, figsize=(3.3, 1.7), sharey=True)
     for d in present:
         md = m[m.dataset == d]
-        axes[0].scatter(md.score, md.jaccard, s=3, color=COLOR[d], alpha=0.35, lw=0)
+        axes[0].scatter(md.score_diag, md.jac_eval, s=3, color=COLOR[d], alpha=0.35, lw=0)
         jit = md.j01 + np.random.RandomState(0).uniform(-.02, .02, len(md))
-        axes[1].scatter(jit, md.jaccard, s=3, color=COLOR[d], alpha=0.35, lw=0, label=LABEL[d].split(" (")[0])
-        summary[f"{d}_spearman_score_vs_jacc"] = round(spearmanr(md.score, md.jaccard)[0], 3)
-        summary[f"{d}_spearman_j01_vs_jacc"] = round(spearmanr(md.j01, md.jaccard)[0], 3)
-    axes[0].set_xlabel("LIME fidelity score ($R^2$)")
-    axes[1].set_xlabel("Jaccard of just 2 seeds")
-    axes[0].set_ylabel("10-seed Jaccard")
+        axes[1].scatter(jit, md.jac_eval, s=3, color=COLOR[d], alpha=0.35, lw=0, label=LABEL[d].split(" (")[0])
+        summary[f"{d}_spearman_score_vs_jacc"] = round(spearmanr(md.score_diag, md.jac_eval)[0], 3)
+        summary[f"{d}_spearman_j01_vs_jacc"] = round(spearmanr(md.j01, md.jac_eval)[0], 3)
+    axes[0].set_xlabel("LIME $R^2$ (seeds 0–1)")
+    axes[1].set_xlabel("Jaccard, seeds 0 vs. 1")
+    axes[0].set_ylabel("Jaccard, seeds 2–9")
     fig.tight_layout(w_pad=0.6, rect=(0, 0, 1, 0.9))
     leg = fig.legend(*axes[1].get_legend_handles_labels(), loc="upper center", ncol=3,
                      fontsize=6.5, markerscale=3, handletextpad=0.2, bbox_to_anchor=(0.5, 1.0))

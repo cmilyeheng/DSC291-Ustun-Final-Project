@@ -1,16 +1,24 @@
 {
- "adult_ess_0.25": 0.044,
- "adult_ess_0.5": 0.851,
+ "adult_ess_0.25": 0.045,
+ "adult_ess_0.5": 0.847,
  "adult_ess_1.0": 0.99,
  "adult_ess_2.0": 0.999,
  "adult_ess_4.0": 1.0,
  "cancer_ess_0.25": 0.001,
- "cancer_ess_0.5": 0.858,
+ "cancer_ess_0.5": 0.856,
  "cancer_ess_1.0": 0.995,
  "cancer_ess_2.0": 1.0,
  "cancer_ess_4.0": 1.0,
+ "imdb_ess_0.25": 0.205,
+ "imdb_ess_0.5": 0.381,
+ "imdb_ess_1.0": 0.649,
+ "imdb_ess_2.0": 0.911,
+ "imdb_ess_4.0": 0.991,
  "cancer_n_instances_multi_top1": 22,
- "cancer_frac_multi_top1_all_size_group": 0.409,
+ "n_pairs": 68,
+ "median_corr_swapped": 0.978,
+ "frac_swapped_ge_0_7": 0.926,
+ "median_corr_all_pairs": 0.35,
  "cancer_top1_counts": {
   "worst perimeter": 130,
   "worst concave points": 91,
@@ -22,31 +30,5 @@
   "mean concavity": 6,
   "area error": 5,
   "mean texture": 4
- },
- "corr_worst_radius_perimeter_area": [
-  [
-   1.0,
-   0.994,
-   0.983
-  ],
-  [
-   0.994,
-   1.0,
-   0.978
-  ],
-  [
-   0.983,
-   0.978,
-   1.0
-  ]
- ],
- "n_pairs": 68,
- "median_corr_swapped": 0.978,
- "frac_swapped_ge_0_7": 0.926,
- "median_corr_all_pairs": 0.35,
- "imdb_ess_0.25": 0.205,
- "imdb_ess_0.5": 0.381,
- "imdb_ess_1.0": 0.649,
- "imdb_ess_2.0": 0.911,
- "imdb_ess_4.0": 0.991
+ }
 }

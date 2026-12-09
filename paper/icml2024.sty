@@ -29,11 +29,13 @@
 \def\@icmlauthors{}
 \newcommand{\icmlauthor}[2]{\ificmlaccepted\mbox{\bfseries #1}\quad\fi}
 \newenvironment{icmlauthorlist}{\centering\ificmlaccepted\else{\bfseries Anonymous Authors}\fi}{\par}
-\newcommand{\icmlaffiliation}[2]{}
-\newcommand{\icmlcorrespondingauthor}[2]{}
+\def\@icmlaffs{}\def\@icmlcorr{}
+\newcommand{\icmlaffiliation}[2]{\g@addto@macro\@icmlaffs{#2. }}
+\newcommand{\icmlcorrespondingauthor}[2]{\ifx\@icmlcorr\@empty\g@addto@macro\@icmlcorr{#1 $<$#2$>$}\else\g@addto@macro\@icmlcorr{, #1 $<$#2$>$}\fi}
 \newcommand{\icmlkeywords}[1]{}
 \newcommand{\icmlEqualContribution}{}
-\newcommand{\printAffiliationsAndNotice}[1]{}
+\newcommand{\printAffiliationsAndNotice}[1]{{\let\thefootnote\relax
+  \footnotetext{\small\@icmlaffs Correspondence to: \@icmlcorr.}}}
 \AtBeginDocument{\pagestyle{fancy}\fancyhf{}\fancyhead[C]{\small\@icmltitlerunning}
   \fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{1pt}}
 \renewenvironment{abstract}{\begin{center}{\large\bfseries Abstract}\end{center}\vspace{-1ex}\begin{quote}\small}{\end{quote}}
