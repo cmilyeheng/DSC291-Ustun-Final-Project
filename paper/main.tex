@@ -48,6 +48,9 @@ San Diego, California, USA & San Diego, California, USA \\
 
 \begin{abstract}
 LIME explains a prediction by fitting a weighted linear model to random perturbations of the input. Because the perturbations are random and the kernel width is a free parameter, two runs of LIME on the same prediction can disagree. We measure how often this happens and which settings matter. On two tabular datasets and one text dataset, we explain 30 test points per dataset using 5 kernel widths, 4 sample sizes, and 10 random seeds (18{,}000 explanations in total). We find three things. (i) On the breast-cancer data, the top-ranked feature changes with the random seed for \unstableCancerHi{} of test points, even with 5{,}000 samples. The features that trade places are highly correlated (median $|\rho| = \corrSwapped$), which suggests that correlated features may contribute to this instability. (ii) On discretized tabular data, LIME's default kernel gives nearly equal weight to all perturbations (effective sample size \essCancerDefault{} of $N$ on breast cancer), so the explanation is only weakly local. A narrower kernel is more local but less stable. On text, the default kernel is more local, and changing the width in either direction changes the explanation. (iii) LIME's reported fit ($R^2$) is a weak signal of instability on breast cancer and IMDB. Comparing two runs with different seeds predicts stability on held-out seeds better on those two datasets ($\rho$ = \rhoTwoSeedCancer{} and \rhoTwoSeedImdb{} vs.\ \rhoScoreCancer{} and \rhoScoreImdb{}), though not on Adult. We summarize these results in a report card of settings to check.
+
+\vspace{0.5ex}\noindent \textbf{Code repository:}\\
+{\hypersetup{pdfborder={0 0 0}}\mbox{\footnotesize\href{https://github.com/cmilyeheng/DSC291-Ustun-Final-Project}{{\setlength{\fboxsep}{1pt}\colorbox{yellow}{\textcolor{black}{github.com/cmilyeheng/DSC291-Ustun-Final-Project}}}}}}
 \end{abstract}
 
 \section{Introduction}
@@ -229,7 +232,9 @@ We study one explainer, three datasets, and one model per dataset, with 30 test 
 A LIME explanation depends on its random seed, sample size, and kernel width. In our experiments, the top-ranked feature often changed between seeds on data with correlated features, and LIME's default kernel on tabular data was much less local than its description suggests. Keeping $N$ at its default, reporting the kernel width, running more than one seed, and grouping correlated features are inexpensive steps that may reduce these problems.
 
 \section*{Code}
-All code and raw results are included with this submission. Every figure and every number in the text is generated from the raw results by \texttt{analyze.py}, \texttt{kernel\_ess.py}, and \texttt{make\_numbers.py}.
+All code and raw results are available at\\
+{\hypersetup{pdfborder={0 0 0}}\href{https://github.com/cmilyeheng/DSC291-Ustun-Final-Project}{{\setlength{\fboxsep}{1pt}\colorbox{yellow}{\textcolor{black}{github.com/cmilyeheng/DSC291-Ustun-Final-Project}}}}}.\\
+Every figure and every number in the text is generated from the raw results by \texttt{analyze.py}, \texttt{kernel\_ess.py}, and \texttt{make\_numbers.py}.
 
 \bibliography{references}
 \bibliographystyle{icml2024}
